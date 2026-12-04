@@ -7,20 +7,20 @@
   "vars": {
     "MODE": "production",
     "READ_ONLY": "false",
-    "GLOBAL_SALT": "default-salt-change-me",
-    "CONTRIBUTION_STATS_ENABLED": "true"
+    "CONTRIBUTION_STATS_ENABLED": "true",
+    "ALLOW_CLIENT_VIDEO_FALLBACK": "true"
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "sponsorblock-public",
-      "database_id": "00000000-0000-0000-0000-000000000001",
+      "database_id": "2ccd6ad7-5577-4a23-978d-6de3ca13b9e5",
       "migrations_dir": "migrations/public"
     },
     {
       "binding": "PRIVATE_DB",
       "database_name": "sponsorblock-private",
-      "database_id": "00000000-0000-0000-0000-000000000002",
+      "database_id": "cde2844d-790d-43c9-8b3e-a478257513d0",
       "migrations_dir": "migrations/private"
     }
   ],

@@ -56,6 +56,7 @@ function createBaseConfig(): SBSConfig {
         usernameModerationApiModel: "",
         bilibiliApiURL: "https://api.bilibili.com",
         bilibiliFallbackApiURL: "",
+        allowClientVideoFallback: false,
         cidReplacement: {
             enabled: false,
             apiProxyURL: "",
@@ -153,6 +154,9 @@ export function buildConfigFromEnv(env: Partial<WorkerEnv>): SBSConfig {
     }
     if (env.BILIBILI_API_URL) cfg.bilibiliApiURL = String(env.BILIBILI_API_URL);
     if (env.BILIBILI_FALLBACK_API_URL) cfg.bilibiliFallbackApiURL = String(env.BILIBILI_FALLBACK_API_URL);
+    if (env.ALLOW_CLIENT_VIDEO_FALLBACK !== undefined) {
+        cfg.allowClientVideoFallback = String(env.ALLOW_CLIENT_VIDEO_FALLBACK).toLowerCase() === "true";
+    }
     if (env.USERNAME_MODERATION_API_URL) cfg.usernameModerationApiURL = String(env.USERNAME_MODERATION_API_URL);
     if (env.USERNAME_MODERATION_API_KEY) cfg.usernameModerationApiKey = String(env.USERNAME_MODERATION_API_KEY);
     if (env.USERNAME_MODERATION_API_MODEL) cfg.usernameModerationApiModel = String(env.USERNAME_MODERATION_API_MODEL);

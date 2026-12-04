@@ -1,3 +1,4 @@
+import { config } from "../../config";
 import { findCategoryLocks, CategoryLock } from "../../dao/lockCategoryRepository";
 import {
     findLatestVisibleSubmission,
@@ -40,7 +41,24 @@ export async function syncVideoDurationForSubmission(
         && previousSubmissions.length > 0
         && !previousSubmissions.some((submission) => Math.abs(submittedDuration - submission.videoDuration) < 2);
     const videoDetails = await getVideoDetails(videoID, !submittedDuration || previousSubmissions.length === 0 || clientSuggestsChange);
-    if (!videoDetails) return null;
+    if (!videoDetails) {
+        if (config.allowClientVideoFallback && cid && submittedDuration > 0) {
+            Logger.warn(`Bilibili API unavailable for ${videoID}, using client-submitted cid/duration fallback`);
+            return {
+                videoDuration: submittedDuration,
+                videoDetails: {
+                    videoId: videoID,
+                    authorId: "",
+                    authorName: "",
+                    title: "",
+                    published: Math.floor(Date.now() / 1000),
+                    page: [{ cid, page: 1, part: "", duration: submittedDuration }],
+                },
+                lockedCategories,
+            };
+        }
+        return null;
+    }
     const page = videoDetails.page.find((entry) => entry.cid == cid);
     if (!page) return null;
 

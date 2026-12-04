@@ -77,6 +77,10 @@ async function requestVideoDetailView(
     try {
         result = await axios.get<BilibiliVideoDetailViewResponse>(buildApiURL(baseURL, VIEW_API_PATH), {
             params: { bvid: videoID },
+            headers: {
+                "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                "Referer": "https://www.bilibili.com/",
+            },
             timeout: REQUEST_TIMEOUT_MS,
         });
     } catch (error) {

@@ -13,6 +13,7 @@ export interface WorkerEnv {
     OTA_ENABLED?: string;
     BILIBILI_API_URL?: string;
     BILIBILI_FALLBACK_API_URL?: string;
+    ALLOW_CLIENT_VIDEO_FALLBACK?: string;
     USERNAME_MODERATION_API_URL?: string;
     USERNAME_MODERATION_API_KEY?: string;
     USERNAME_MODERATION_API_MODEL?: string;

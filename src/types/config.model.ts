@@ -123,6 +123,7 @@ export interface SBSConfig {
     usernameModerationApiModel?: string;
     bilibiliApiURL: string;
     bilibiliFallbackApiURL?: string;
+    allowClientVideoFallback?: boolean;
     cidReplacement: { apiProxyURL?: string; cdnFallbackProxyURL?: string; cdnTLSMaxVersion?: "" | "TLSv1.2" | "TLSv1.3"; enabled: boolean; cacheDirectory: string; cacheMaxBytes: number; cacheMaxEntries: number };
     minReputationToSubmitFiller: number;
     userCounterURL?: string;

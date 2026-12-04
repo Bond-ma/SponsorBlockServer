@@ -1,6 +1,7 @@
 import { createWorkerApp } from "./app";
 import { buildConfigFromEnv } from "./config";
 import { archiveDownvotedSegments } from "./cronjob/downvoteSegmentArchiveJob";
+import { privateDB } from "./databases/databases";
 import { runWithWorkerContext, type WorkerEnv } from "./workerContext";
 
 const app = createWorkerApp();
@@ -15,6 +16,9 @@ export default {
         const cfg = buildConfigFromEnv(env);
         await runWithWorkerContext({ env, ctx, config: cfg }, async () => {
             await archiveDownvotedSegments();
+            const now = Date.now();
+            await privateDB.prepare("run", `DELETE FROM "locks" WHERE "expires_at" <= ?`, [now]);
+            await privateDB.prepare("run", `DELETE FROM "kv_store" WHERE "expires_at" IS NOT NULL AND "expires_at" <= ?`, [now]);
         });
     },
 };

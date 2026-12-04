@@ -4,7 +4,6 @@ import type { SBSConfig } from "./types/config.model";
 export interface WorkerEnv {
     DB: D1Database;
     PRIVATE_DB: D1Database;
-    CACHE_KV: KVNamespace;
     MODE?: string;
     READ_ONLY?: string;
     GLOBAL_SALT?: string;

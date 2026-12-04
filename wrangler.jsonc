@@ -24,12 +24,6 @@
       "migrations_dir": "migrations/private"
     }
   ],
-  "kv_namespaces": [
-    {
-      "binding": "CACHE_KV",
-      "id": "00000000000000000000000000000001"
-    }
-  ],
   "triggers": {
     "crons": ["0 * * * *"]
   }

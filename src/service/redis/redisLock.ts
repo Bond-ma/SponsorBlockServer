@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { config } from "../../config";
 import { Logger } from "../../utils/logger";
+import { getWorkerContext } from "../../workerContext";
 import redis from "./redis";
 
 const defaultTimeout = 20000;
@@ -32,13 +33,12 @@ export async function acquireLock(key: string, timeout = defaultTimeout): Promis
         if (result) {
             return {
                 status: true,
-                unlock: () => void redis.sendCommand([
-                    "EVAL",
-                    'if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) else return 0 end',
-                    "1",
-                    key,
-                    token,
-                ]).catch((err) => Logger.error(err)),
+                unlock: () => {
+                    const p = redis.get(key).then((val) => {
+                        if (val === token) return redis.del(key);
+                    }).catch((err) => Logger.error(err));
+                    getWorkerContext()?.ctx?.waitUntil(p);
+                },
             };
         } else {
             return {

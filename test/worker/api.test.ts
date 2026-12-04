@@ -370,5 +370,26 @@ describe("Cloudflare Worker + D1 API compatibility", () => {
             `SELECT COUNT(*) AS cnt FROM archivedSponsorTimes WHERE UUID = '${uuid}';`,
         ], { encoding: "utf8" });
         expect(archivedOut).toContain("1");
+
+        // 9. dumpDatabase (D1 CSV & JSON export)
+        const dumpIndexRes = await fetch(`${BASE_URL}/api/dumpDatabase`);
+        expect(dumpIndexRes.status).toBe(200);
+        const dumpIndex = await dumpIndexRes.json() as any;
+        expect(Array.isArray(dumpIndex.tables)).toBe(true);
+        expect(dumpIndex.tables).toContain("archivedSponsorTimes");
+
+        const dumpBadRes = await fetch(`${BASE_URL}/api/dumpDatabase?table=nonexistent`);
+        expect(dumpBadRes.status).toBe(400);
+
+        const dumpJsonRes = await fetch(`${BASE_URL}/api/dumpDatabase?table=portVideo&format=json`);
+        expect(dumpJsonRes.status).toBe(200);
+        const dumpRows = await dumpJsonRes.json() as any[];
+        expect(dumpRows.some((r) => r.UUID === portUUID)).toBe(true);
+
+        const dumpCsvRes = await fetch(`${BASE_URL}/api/dumpDatabase?table=portVideo&format=csv`);
+        expect(dumpCsvRes.status).toBe(200);
+        expect(dumpCsvRes.headers.get("content-type")).toContain("text/csv");
+        const csvText = await dumpCsvRes.text();
+        expect(csvText).toContain(portUUID);
     }, 30000);
 });

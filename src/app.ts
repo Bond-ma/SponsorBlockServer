@@ -13,6 +13,7 @@ import { addUserAsTempVIP } from "./routes/addUserAsTempVIP";
 import { addUserAsVIP } from "./routes/addUserAsVIP";
 import { getCidReplacement, postCidReplacement } from "./routes/cidReplacement";
 import { deleteLockCategoriesEndpoint } from "./routes/deleteLockCategories";
+import { dumpDatabase } from "./routes/dumpDatabase";
 import { addFeature, getFeatureFlag } from "./routes/feature";
 import { getCapabilities } from "./routes/getCapabilities";
 import { getCommunityStats } from "./routes/getCommunityStats";
@@ -141,6 +142,7 @@ export function createWorkerApp(): Hono {
     app.get("/api/status", (c) => runHandlers(c, [(req, res) => getStatus(req, res)]));
     app.get("/api/ready", (c) => runHandlers(c, [(req, res) => getReady(req, res)]));
     app.get("/api/ota", (c) => runHandlers(c, [getOta]));
+    app.get("/api/dumpDatabase", (c) => runHandlers(c, [dumpDatabase]));
     app.get("/api/capabilities", (c) => runHandlers(c, [getCapabilities]));
     app.post("/api/mirror/report", (c) => runHandlers(c, [postMirrorReport]));
     app.get("/api/mirror/status", (c) => runHandlers(c, [getMirrorStatus]));

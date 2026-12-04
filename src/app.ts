@@ -65,23 +65,16 @@ async function runHandlers(c: any, handlers: RequestHandler[]): Promise<globalTh
     }
 
     const chain = [...globals, ...handlers];
-    let index = 0;
-
-    const dispatch = async (): Promise<void> => {
-        if (res.headersSent || index >= chain.length) return;
-        const current = chain[index++];
+    for (const current of chain) {
+        if (res.headersSent) break;
         let nextCalled = false;
-        await current(req, res, async (err?: any) => {
+        await current(req, res, (err?: any) => {
             if (err) throw err;
             nextCalled = true;
-            await dispatch();
         });
-        if (!nextCalled && !res.headersSent && index < chain.length) {
-            // Handler ended without calling next() or send()
-        }
-    };
+        if (!nextCalled) break;
+    }
 
-    await dispatch();
     return toResponse();
 }
 

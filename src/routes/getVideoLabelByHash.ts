@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { getEtag } from "../middleware/etag";
 import { queryVideoLabelsByHash } from "../service/segment/videoLabels";
 import { Service, VideoIDHash } from "../types/segments.model";

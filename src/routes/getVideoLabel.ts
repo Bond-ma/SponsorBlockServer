@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { queryVideoLabelsByVideoID } from "../service/segment/videoLabels";
 import { VideoID, VideoLabel } from "../types/segments.model";
 import { getService } from "../utils/getService";

@@ -1,5 +1,5 @@
 import { validateCid } from "../validate/validator";
-import { Request } from "express";
+import { Request } from "../../http/expressCompat";
 import { ActionType, Category, IncomingSegment, Service, VideoDuration, VideoID } from "../../types/segments.model";
 import { UserID } from "../../types/user.model";
 import { getService } from "../../utils/getService";

@@ -1,4 +1,4 @@
-import { NextFunction, Request, Response } from "express";
+import { NextFunction, Request, Response } from "../http/expressCompat";
 import { VideoID, VideoIDHash, Service } from "../types/segments.model";
 import { QueryCacher } from "../utils/queryCacher";
 import { skipSegmentsHashKey, videoLabelsHashKey, videoLabelsKey } from "../service/redis/redisKeys";

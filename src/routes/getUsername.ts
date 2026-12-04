@@ -1,7 +1,7 @@
 import { db } from "../databases/databases";
 import { getHashCache } from "../utils/HashCacheUtil";
 import { Logger } from "../utils/logger";
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 
 export async function getUsername(req: Request, res: Response): Promise<Response> {
     let userID = req.query.userID as string;

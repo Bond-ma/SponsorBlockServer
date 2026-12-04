@@ -1,8 +1,7 @@
 import { dailyImpactVisibility } from "../service/segment/dailyImpactVisibility";
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { config } from "../config";
 import { db, privateDB } from "../databases/databases";
-import { Postgres } from "../databases/Postgres";
 import { withTransaction } from "../databases/transaction";
 import { setContributionCacheHeaders } from "../service/cloudflareCache";
 import { QueryCacher } from "../utils/queryCacher";
@@ -120,10 +119,6 @@ export async function getCommunityStats(_req: Request, res: Response): Promise<R
         if (pending.size >= 2) return res.status(503).set("Retry-After", "5").send({ error: "community_stats_busy" });
         task = QueryCacher.get(async () => {
             if (activeReads >= 1) throw new Error("community_stats_busy");
-            if (db instanceof Postgres) {
-                const pool = db.getStats().pool;
-                if (pool.idle === 0 && pool.total >= (config.postgres.max || 10)) throw new Error("community_stats_busy");
-            }
             activeReads++;
             try { return await readCommunity(now, coverage); } finally { activeReads--; }
         }, key, Math.max(1, Math.floor((end-now)/1000)));

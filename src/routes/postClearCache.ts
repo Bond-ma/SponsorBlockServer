@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { isUserVIP } from "../service/VIPUserService";
 import { Service, VideoID, VideoIDHash } from "../types/segments.model";
 import { HashedUserID, UserID } from "../types/user.model";

@@ -1,4 +1,4 @@
-import { NextFunction, Request, Response } from "express";
+import { NextFunction, Request, Response } from "../http/expressCompat";
 import os from "os";
 
 export function hostHeader(req: Request, res: Response, next: NextFunction): void {

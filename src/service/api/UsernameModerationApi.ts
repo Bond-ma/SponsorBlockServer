@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from "../../http/axiosCompat";
 import * as readline from "readline";
 import { Readable } from "stream";
 import { config } from "../../config";

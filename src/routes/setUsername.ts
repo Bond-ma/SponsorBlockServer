@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { config } from "../config";
 import { db, privateDB } from "../databases/databases";
 import { UsernameModerationApi } from "../service/api/UsernameModerationApi";

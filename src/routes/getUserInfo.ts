@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { config } from "../config";
 import { getCategoryNames } from "../config/categories";
 import { db } from "../databases/databases";

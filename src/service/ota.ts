@@ -45,7 +45,7 @@ async function githubJson(path: string, signal: AbortSignal): Promise<unknown> {
     if (!reader) throw new Error("Empty GitHub response");
     let bytes = 0;
     let text = "";
-    const decoder = new TextDecoder("utf-8", { fatal: true });
+    const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false });
     try {
         for (;;) {
             const { done, value } = await reader.read();
@@ -98,7 +98,7 @@ export async function downloadOtaConfig(): Promise<string> {
                 if (!isRecord(blob) || blob.encoding !== "base64" || typeof blob.content !== "string") throw new Error("Invalid GitHub blob");
                 const bytes = Buffer.from(blob.content, "base64");
                 if (bytes.byteLength !== file.size || bytes.byteLength > MAX_FILE_BYTES) throw new Error("Invalid OTA file size");
-                const value: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+                const value: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes));
                 // 文件位于响应的 configs.<name> 下，深度从完整响应根开始计算。
                 if (!isRecord(value) || !Number.isInteger(value.schemaVersion) || Number(value.schemaVersion) < 1 ||
                     !isRecord(value.data) || !hasSafeKeys(value, 2)) throw new Error("Invalid OTA config file");

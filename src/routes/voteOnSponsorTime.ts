@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { voteSegment } from "../service/vote/voteService";
 import { Category, SegmentUUID } from "../types/segments.model";
 import { UserID } from "../types/user.model";

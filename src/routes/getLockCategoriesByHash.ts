@@ -1,6 +1,6 @@
 import { db } from "../databases/databases";
 import { Logger } from "../utils/logger";
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { hashPrefixTester } from "../utils/hashPrefixTester";
 import { ActionType, Category, VideoID, VideoIDHash } from "../types/segments.model";
 import { parseActionTypes } from "../utils/parseParams";

@@ -51,7 +51,7 @@ const exportClient = {
         return this.get(key, true);
     },
 
-    async set(key: string, value: string, options?: { EX?: number; NX?: boolean }): Promise<string> {
+    async set(key: string, value: string, options?: { EX?: number; PX?: number; NX?: boolean }): Promise<string> {
         cache.set(key, value);
         const kv = getKv();
         if (!kv) return "OK";
@@ -63,6 +63,8 @@ const exportClient = {
             const putOpts: KVNamespacePutOptions = {};
             if (options?.EX !== undefined) {
                 putOpts.expirationTtl = Math.max(60, Math.floor(options.EX));
+            } else if (options?.PX !== undefined) {
+                putOpts.expirationTtl = Math.max(60, Math.ceil(options.PX / 1000));
             }
             await kv.put(key, value, putOpts);
         } catch {
@@ -71,7 +73,7 @@ const exportClient = {
         return "OK";
     },
 
-    async setWithCache(key: string, value: string, options?: { EX?: number; NX?: boolean }): Promise<string> {
+    async setWithCache(key: string, value: string, options?: { EX?: number; PX?: number; NX?: boolean }): Promise<string> {
         return this.set(key, value, options);
     },
 
@@ -121,7 +123,17 @@ const exportClient = {
         return [next];
     },
 
-    async sendCommand(): Promise<unknown> {
+    async sendCommand(args: unknown[] = []): Promise<unknown> {
+        const cmd = String(args[0] ?? "").toUpperCase();
+        if (cmd === "PING") return "PONG";
+        if (cmd === "INCR" && args[1]) {
+            const res = await this.increment(String(args[1]));
+            return res[0];
+        }
+        if (cmd === "DEL" && args[1]) {
+            return this.del(String(args[1]));
+        }
+        if (cmd === "EXPIRE") return 1;
         return null;
     },
 

@@ -1,4 +1,4 @@
-import axios, { AxiosError } from "axios";
+import axios, { AxiosError } from "../../http/axiosCompat";
 import { Agent } from "http";
 import { config } from "../../config";
 import { Logger } from "../../utils/logger";

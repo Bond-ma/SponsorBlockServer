@@ -1,6 +1,6 @@
 import { db } from "../databases/databases";
 import { Logger } from "../utils/logger";
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { Category, VideoID, ActionType } from "../types/segments.model";
 import { filterInvalidCategoryActionType, parseActionTypes, parseCategories } from "../utils/parseParams";
 

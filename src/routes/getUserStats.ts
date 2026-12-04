@@ -1,6 +1,6 @@
 import { db } from "../databases/databases";
 import { getHashCache } from "../utils/HashCacheUtil";
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { HashedUserID, UserID } from "../types/user.model";
 import { config } from "../config";
 import { Logger } from "../utils/logger";

@@ -1,5 +1,5 @@
 import { validateCid } from "../service/validate/validator";
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { HiddenType, Service, VideoDuration, VoteType } from "../types/segments.model";
 import { db, privateDB } from "../databases/databases";
 import { withTransaction } from "../databases/transaction";

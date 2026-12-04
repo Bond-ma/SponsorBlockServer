@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from "../../http/axiosCompat";
 import { config } from "../../config";
 import { VideoDuration } from "../../types/segments.model";
 import { APIVideoData, APIVideoInfo } from "../../types/youtubeApi.model";

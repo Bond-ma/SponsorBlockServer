@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { searchSegments } from "../service/segment/segmentSearch";
 import { ActionType, Category, VideoID, SortableFields } from "../types/segments.model";
 import { getService } from "../utils/getService";

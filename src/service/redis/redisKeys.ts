@@ -2,7 +2,6 @@ import { Service, VideoID, VideoIDHash } from "../../types/segments.model";
 import { Feature, HashedUserID, UserID } from "../../types/user.model";
 import { HashedValue } from "../../types/hash.model";
 import { Logger } from "../../utils/logger";
-import { RedisCommandArgument } from "@redis/client/dist/lib/commands";
 import { getCategoryConfigSignature } from "../../config/categories";
 
 export function skipSegmentsKey(videoID: VideoID, service: Service): string {
@@ -57,8 +56,8 @@ export function userFeatureKey(userID: HashedUserID, feature: Feature): string {
     return `user.v1.${userID}.feature.${feature}`;
 }
 
-export function shouldClientCacheKey(key: RedisCommandArgument): boolean {
-    return (key as string).match(/^(?:segments\.|reputation\.|labels\.)/) !== null;
+export function shouldClientCacheKey(key: string): boolean {
+    return key.match(/^(?:segments\.|reputation\.|labels\.)/) !== null;
 }
 
 export function portVideoCacheKey(videoID: VideoID) {

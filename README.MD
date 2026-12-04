@@ -1,49 +1,52 @@
-# Bilibili Sponsor Block服务端
+# Bilibili Sponsor Block 服务端（Cloudflare Workers + D1 版）
 
-Bilibili Sponsor Block是一个帮你跳过视频中恰饭部分的浏览器插件。本项目是插件的服务端代码，移植自YouTube的[Sponsor Block](https://github.com/ajayyy/SponsorBlockServer)。更详细的展示和安装请参考 <https://github.com/hanydd/BilibiliSponsorBlock。>
+本项目是 BilibiliSponsorBlock 浏览器插件的服务端，已从原 Node.js + Express + PostgreSQL/SQLite + Redis 架构迁移为 **Cloudflare Workers + Hono + D1** 无服务器架构，完整保留对外 `/api/*` 接口契约。
 
-生产部署使用 Docker；从零部署请阅读下面的部署文档。本地开发步骤不等同于生产部署步骤。
+## 架构说明
 
-本项目（包括此文档）正在开发中，更多功能敬请期待。
+- **运行时**：Cloudflare Workers（`Hono` 路由 + Express 兼容层，无本地磁盘/原生二进制依赖）
+- **数据库**：双 Cloudflare D1 数据库（`DB` 存储公开片段与视频元数据，`PRIVATE_DB` 存储私有投票、每日统计、锁与键值缓存）
+- **缓存与锁**：高频只读查询缓存走实例内 `LRUCache`；持久化键值与分布式锁使用 `PRIVATE_DB`（无需额外绑定 Cloudflare KV）
+- **定时任务**：通过 Workers `scheduled()` Cron Triggers 自动归档低分片段并清理过期锁/缓存行
 
-# 客户端
+## 本地开发与测试
 
-浏览器插件客户端的项目地址: <https://github.com/hanydd/BilibiliSponsorBlock>
+```bash
+npm install
+npm run d1:migrate:local
+npm test        # TypeScript 检查 + 本地 wrangler dev + D1 集成测试
+npm run dev     # 启动本地 Worker 开发服务
+```
 
-# 构建项目
+## 云端部署（Cloudflare Workers + D1）
 
-0. 安装node，git，npm，熟悉命令行工具。
+1. 登录 Cloudflare 并创建两个 D1 数据库：
+   ```bash
+   npx wrangler login
+   npx wrangler d1 create sponsorblock-public
+   npx wrangler d1 create sponsorblock-private
+   ```
+2. 将生成的真实 `database_id` 填入 `wrangler.jsonc` 中对应的 `DB` 与 `PRIVATE_DB` 绑定。
+3. 执行远程表结构迁移并配置密钥：
+   ```bash
+   npm run d1:migrate:remote
+   npx wrangler secret put GLOBAL_SALT
+   # 可选：管理员密钥（需先做 5000 次 SHA-256）
+   npx wrangler secret put ADMIN_USER_ID
+   ```
+4. 部署 Worker：
+   ```bash
+   npm run deploy
+   ```
 
-1. 执行 `npm install` 安装依赖。
+### 常用环境变量
 
-2. 将 `config.json.example` 重命名为 `config.json`，并且调整里面的参数。记得删除所有的注释。
+- `MODE`：运行模式（默认 `"production"`）
+- `READ_ONLY`：是否开启只读模式（默认 `"false"`）
+- `ALLOW_CLIENT_VIDEO_FALLBACK`：设为 `"true"` 时，当 Cloudflare 节点请求 B 站接口受限且客户端提供了合法 `cid` 与 `videoDuration` 时，允许采信客户端视频信息完成投稿校验
+- `BILIBILI_API_URL` / `BILIBILI_FALLBACK_API_URL`：可选，用于指定 B 站接口反代地址
+- `CONTRIBUTION_STATS_ENABLED` / `CONTRIBUTION_STATS_STARTED_AT`：贡献统计开关与起始 ISO 时间
 
-    如果您想要链接postgres数据库，需要在`config.json`文件中配置数据库地址；如果没有配置数据库，那么将会在`database`文件夹中自动创建一个sqlite数据库。
-
-3. 执行 `npm run test` 运行所有测试，执行 `npm run start` 启动项目。
-
-# 开发
-
-使用命令 `npm run dev` 启动服务，可以在项目文件发生变化的时候自动重启服务。
-
-# API 文档
-
-移植部分的代码暂时没有接口文档，可以暂时参考[原项目文档](https://wiki.sponsor.ajay.app/index.php/API_Docs)
-
-## CID 替换与片段迁移
-
-主站支持通过 `POST /api/cidReplacement` 上报同一 BV 的单 P 视频更换 CID。服务端验证新旧预览后，只迁移通过检查的片段，保留 UUID、投票和播放次数；证据不足的片段留在旧 CID。
-
-接口、判定标准、原子写入、缓存限制及客户端接入见 [CID 迁移说明](doc/CID-Migration.md)。
-
-# 部署文档
-
-- [分类配置](doc/Category-Configuration.md)：统一分类定义、动作、来源和旧配置迁移。
-- [主站构建与部署](doc/Production-Deployment.md)：环境依赖、应用配置、构建发布和运行检查。
-- [镜像部署](doc/Mirror-Deployment.md)：网络要求、PostgreSQL 逻辑复制、Redis、Nginx 提交回源和验收。
-- [镜像状态协议](doc/Mirror-Status.md)：可选的节点注册、签名上报和公开状态接口。
-
-
-# 协议
+## 协议
 
 本项目遵循 AGPL-3.0 开源协议。

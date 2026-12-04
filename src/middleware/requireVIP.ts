@@ -1,4 +1,4 @@
-import { NextFunction, Request, Response } from "express";
+import { NextFunction, Request, Response } from "../http/expressCompat";
 import { isUserVIP } from "../service/VIPUserService";
 import { UserID } from "../types/user.model";
 import { getHashCache } from "../utils/HashCacheUtil";

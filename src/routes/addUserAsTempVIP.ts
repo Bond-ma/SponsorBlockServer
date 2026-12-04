@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { privateDB } from "../databases/databases";
 import { getVideoDetails } from "../service/api/getVideoDetails";
 import redis from "../service/redis/redis";

@@ -1,7 +1,7 @@
 import { getHashCache } from "../utils/HashCacheUtil";
 import { db } from "../databases/databases";
 import { config } from "../config";
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { Feature, HashedUserID, UserID } from "../types/user.model";
 import { Logger } from "../utils/logger";
 import { QueryCacher } from "../utils/queryCacher";

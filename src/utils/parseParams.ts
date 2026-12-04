@@ -1,4 +1,4 @@
-import { Request } from "express";
+import { Request } from "../http/expressCompat";
 import { ActionType, Category } from "../types/segments.model";
 import { isCategoryEnabled, supportsCategoryAction } from "../config/categories";
 

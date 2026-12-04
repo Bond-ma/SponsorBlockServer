@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { Logger } from "../utils/logger";
 import { db } from "../databases/databases";
 import { isUserVIP } from "../service/VIPUserService";

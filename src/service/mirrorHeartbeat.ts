@@ -1,18 +1,13 @@
-import { CronJob } from "cron";
-import { db } from "../databases/databases";
-import { Logger } from "../utils/logger";
+import redis from "./redis/redis";
 
 export const MIRROR_HEARTBEAT_KEY = "mirrorHeartbeat";
 
 export async function updateMirrorHeartbeat(): Promise<void> {
-    await db.prepare(
-        "run",
-        `INSERT INTO config (key, value) VALUES (?, ?)
-         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
-        [MIRROR_HEARTBEAT_KEY, String(Date.now())]
-    );
+    await redis.setEx(MIRROR_HEARTBEAT_KEY, 120, String(Date.now()));
 }
 
-export const mirrorHeartbeatJob = new CronJob("* * * * *", () => {
-    void updateMirrorHeartbeat().catch((error) => Logger.error(`Mirror heartbeat failed: ${error}`));
-});
+export const mirrorHeartbeatJob = {
+    start(): void {
+        // Handled by Cloudflare Workers Cron Triggers if enabled.
+    },
+};

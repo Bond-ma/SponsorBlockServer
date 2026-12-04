@@ -1,5 +1,5 @@
-import axios from "axios";
-import { Response } from "express";
+import axios from "../http/axiosCompat";
+import { Response } from "../http/expressCompat";
 import { config } from "../config";
 import { CloudflareCacheConfig } from "../types/config.model";
 import { VideoIDHash } from "../types/segments.model";

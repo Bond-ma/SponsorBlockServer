@@ -1,5 +1,3 @@
-import { PoolConfig } from "pg";
-import * as redis from "redis";
 import type { CategoryRegistry } from "../config/categoryDefinitions";
 
 export type RuntimeMode = ""
@@ -47,7 +45,14 @@ export interface MirrorStatusConfig {
     };
 }
 
-interface RedisConfig extends redis.RedisClientOptions {
+interface RedisConfig {
+    url?: string;
+    database?: number;
+    socket?: {
+        host?: string;
+        port?: number;
+    };
+    disableOfflineQueue?: boolean;
     enabled: boolean;
     expiryTime: number;
     getTimeout: number;
@@ -61,12 +66,24 @@ interface RedisConfig extends redis.RedisClientOptions {
     dragonflyMode: boolean;
 }
 
-interface RedisReadOnlyConfig extends redis.RedisClientOptions {
+interface RedisReadOnlyConfig {
+    url?: string;
+    socket?: {
+        host?: string;
+        port?: number;
+    };
+    disableOfflineQueue?: boolean;
     enabled: boolean;
     weight: number;
 }
 
-export interface CustomPostgresConfig extends PoolConfig {
+export interface CustomPostgresConfig {
+    user?: string;
+    host?: string;
+    password?: string;
+    port?: number;
+    max?: number;
+    idleTimeoutMillis?: number;
     enabled: boolean;
     maxTries: number;
     db: string;
@@ -197,7 +214,7 @@ export interface PostgresConfig {
     readOnly: boolean;
     createDbIfNotExists: boolean;
     enableWalCheckpointNumber: boolean;
-    postgres: PoolConfig;
+    postgres: Record<string, unknown>;
 }
 
 export interface DumpDatabase {

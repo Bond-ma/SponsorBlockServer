@@ -1,7 +1,7 @@
 import { getHashCache } from "../utils/HashCacheUtil";
 import { db } from "../databases/databases";
 import { config } from "../config";
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { HashedUserID } from "../types/user.model";
 import { Logger } from "../utils/logger";
 import { isUserVIP } from "../service/VIPUserService";

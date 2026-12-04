@@ -1,4 +1,4 @@
-import axios, { AxiosError } from "axios";
+import axios, { AxiosError } from "../../http/axiosCompat";
 import { Segment, SegmentUUID } from "../../types/segments.model";
 import { Logger } from "../../utils/logger";
 import { getCategoryDefinition, getSponsorBlockCategories, supportsCategoryAction } from "../../config/categories";

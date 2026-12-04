@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { config } from "../config";
 import { db } from "../databases/databases";
 import { getServiceRole } from "../utils/serviceMode";

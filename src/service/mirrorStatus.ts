@@ -1,7 +1,5 @@
-import axios from "axios";
+import axios from "../http/axiosCompat";
 import { createHash, createPrivateKey, createPublicKey, KeyObject, sign, verify } from "crypto";
-import { statfs } from "fs/promises";
-import os from "os";
 import { config } from "../config";
 import { db, privateDB } from "../databases/databases";
 import { Logger } from "../utils/logger";
@@ -142,7 +140,7 @@ export async function buildMirrorReport(reportedAt = Date.now()): Promise<Mirror
         },
         resources: {
             cpuUsedPercent: readCpuUsedPercent(),
-            memoryUsedPercent: roundPercent((1 - os.freemem() / os.totalmem()) * 100),
+            memoryUsedPercent: null,
             diskUsedPercent,
         },
         capacity: {
@@ -188,7 +186,7 @@ async function sendMirrorReportOnce(): Promise<void> {
                     "X-Mirror-Sequence": sequenceHeader,
                     "X-Mirror-Signature": signature,
                 },
-                transformRequest: [(body) => body],
+                transformRequest: [(body: any) => body],
                 validateStatus: () => true,
             });
             if (response.status < 200 || response.status >= 300) {
@@ -534,22 +532,11 @@ async function readPostgresSyncLag(): Promise<number | null> {
 }
 
 async function readDiskUsedPercent(): Promise<number | null> {
-    try {
-        const stats = await statfs("/", { bigint: true });
-        if (stats.blocks === 0n) return null;
-        return roundPercent(Number(stats.blocks - stats.bavail) / Number(stats.blocks) * 100);
-    } catch {
-        return null;
-    }
+    return null;
 }
 
 function readCpuSnapshot(): CpuSnapshot {
-    return os.cpus().reduce((snapshot, cpu) => {
-        const total = Object.values(cpu.times).reduce((sum, value) => sum + value, 0);
-        snapshot.idle += cpu.times.idle;
-        snapshot.total += total;
-        return snapshot;
-    }, { idle: 0, total: 0 });
+    return { idle: 0, total: 0 };
 }
 
 function readCpuUsedPercent(): number | null {

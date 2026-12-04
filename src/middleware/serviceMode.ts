@@ -1,4 +1,4 @@
-import { NextFunction, Request, Response } from "express";
+import { NextFunction, Request, Response } from "../http/expressCompat";
 import { config } from "../config";
 import { getServiceRole, isMirrorMode } from "../utils/serviceMode";
 

@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from "../http/axiosCompat";
 import { performance } from "perf_hooks";
 
 export interface NginxVtsConfig {

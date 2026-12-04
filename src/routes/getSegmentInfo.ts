@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { db } from "../databases/databases";
 import { DBSegment, SegmentUUID } from "../types/segments.model";
 import { hasUnknownFields } from "../utils/validateRequestFields";

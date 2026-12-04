@@ -1,4 +1,4 @@
-import { Request } from "express";
+import { Request } from "../http/expressCompat";
 import { ActionType, Category, Service } from "../types/segments.model";
 import { getService } from "./getService";
 

@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { CidReportError, getCidReport, reportCidReplacement } from "../service/cid/cidReplacement";
 import { validate as validBvid } from "../service/validate/bilibiliID";
 import { VideoID } from "../types/segments.model";

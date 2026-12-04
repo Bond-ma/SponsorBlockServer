@@ -1,4 +1,4 @@
-import axios, { AxiosResponse } from "axios";
+import axios, { AxiosResponse } from "../../http/axiosCompat";
 import { config } from "../../config";
 import { BilibiliVideoDetailView, BilibiliVideoDetailViewResponse } from "../../types/bilibiliViewApi.model";
 import { Logger } from "../../utils/logger";

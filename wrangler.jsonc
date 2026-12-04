@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bilibili-sponsorblock-server",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "MODE": "production",
+    "READ_ONLY": "false",
+    "GLOBAL_SALT": "default-salt-change-me",
+    "CONTRIBUTION_STATS_ENABLED": "true"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sponsorblock-public",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "migrations_dir": "migrations/public"
+    },
+    {
+      "binding": "PRIVATE_DB",
+      "database_name": "sponsorblock-private",
+      "database_id": "00000000-0000-0000-0000-000000000002",
+      "migrations_dir": "migrations/private"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 * * * *"]
+  }
+}

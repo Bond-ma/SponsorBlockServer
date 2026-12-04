@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { getCategoryNames } from "../config/categories";
 import { setUserShadowBan } from "../service/segment/shadowBan";
 import { isUserVIP } from "../service/VIPUserService";

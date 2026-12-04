@@ -1,28 +1,30 @@
-import { getCommunityStats } from "./routes/getCommunityStats";
-import { setContributionCacheHeaders } from "./service/cloudflareCache";
-import { getContributionStats } from "./routes/getContributionStats";
-import express, { RequestHandler, Router } from "express";
-import ExpressPromiseRouter from "express-promise-router";
-import { Server } from "http";
+import { Hono } from "hono";
 import { config } from "./config";
+import { createCompatReqRes, RequestHandler } from "./http/expressCompat";
 import { apiCspMiddleware } from "./middleware/apiCsp";
 import { corsMiddleware } from "./middleware/cors";
 import { cacheMiddleware } from "./middleware/etag";
 import { loggerMiddleware } from "./middleware/logger";
 import { rateLimitMiddleware } from "./middleware/requestRateLimit";
-import { userCounter } from "./middleware/userCounter";
+import { requireVIP } from "./middleware/requireVIP";
 import { serviceModeMiddleware } from "./middleware/serviceMode";
+import { userCounter } from "./middleware/userCounter";
 import { addUserAsTempVIP } from "./routes/addUserAsTempVIP";
 import { addUserAsVIP } from "./routes/addUserAsVIP";
+import { getCidReplacement, postCidReplacement } from "./routes/cidReplacement";
 import { deleteLockCategoriesEndpoint } from "./routes/deleteLockCategories";
+import { dumpDatabase } from "./routes/dumpDatabase";
 import { addFeature, getFeatureFlag } from "./routes/feature";
+import { getCapabilities } from "./routes/getCapabilities";
+import { getCommunityStats } from "./routes/getCommunityStats";
+import { getContributionStats } from "./routes/getContributionStats";
 import { getIsUserVIP } from "./routes/getIsUserVIP";
 import { getLockCategories } from "./routes/getLockCategories";
 import { getLockCategoriesByHash } from "./routes/getLockCategoriesByHash";
 import { getLockReason } from "./routes/getLockReason";
+import { getOta } from "./routes/getOta";
 import { getPortVideo, getPortVideoByHash, updatePortedSegments } from "./routes/getPortVideo";
 import { getReady } from "./routes/getReady";
-import { getOta, warmOtaConfig } from "./routes/getOta";
 import { getSavedTimeForUser } from "./routes/getSavedTimeForUser";
 import { endpoint as getSearchSegments } from "./routes/getSearchSegments";
 import { endpoint as getSegmentInfo } from "./routes/getSegmentInfo";
@@ -35,13 +37,10 @@ import { getUserStats } from "./routes/getUserStats";
 import { endpoint as getVideoLabels } from "./routes/getVideoLabel";
 import { getVideoLabelsByHash } from "./routes/getVideoLabelByHash";
 import { getViewsForUser } from "./routes/getViewsForUser";
-import { getCapabilities } from "./routes/getCapabilities";
 import { getMirrorStatus, postMirrorReport } from "./routes/mirrorStatus";
 import { postClearCache } from "./routes/postClearCache";
 import { postLockCategories } from "./routes/postLockCategories";
 import { postPortVideo } from "./routes/postPortVideo";
-import { getCidReplacement, postCidReplacement } from "./routes/cidReplacement";
-import { requireVIP } from "./middleware/requireVIP";
 import { postPurgeAllSegments } from "./routes/postPurgeAllSegments";
 import { postSegmentShift } from "./routes/postSegmentShift";
 import { postSkipSegments } from "./routes/postSkipSegments";
@@ -51,146 +50,137 @@ import { shadowBanUser } from "./routes/shadowBanUser";
 import { viewedVideoSponsorTime } from "./routes/viewedVideoSponsorTime";
 import { voteOnPortVideo } from "./routes/voteOnPortVideo";
 import { getUserID as voteGetUserID, voteOnSponsorTime } from "./routes/voteOnSponsorTime";
+import { setContributionCacheHeaders } from "./service/cloudflareCache";
 
-export function createServer(callback: () => void): Server {
-    // Create a service (the app object is just a callback).
-    const app = express();
-
-    const router = ExpressPromiseRouter();
-    app.use(router);
-    app.disable("x-powered-by");
-    app.set("etag", false); // disable built in etag
-
-    //setup CORS correctly
-    router.use(corsMiddleware);
-    router.use(loggerMiddleware);
-    router.use(serviceModeMiddleware);
-    router.use("/api/", apiCspMiddleware);
-    // router.use(hostHeader);
-    router.use(cacheMiddleware);
-    router.use(express.json({
-        verify: (req, _res, body) => {
-            if (req.method === "POST" && req.url.split("?", 1)[0] === "/api/mirror/report") {
-                (req as typeof req & { rawBody?: Buffer }).rawBody = Buffer.from(body);
-            }
-        },
-    }));
-
-    if (config.userCounterURL) router.use(userCounter);
-
-    // Setup pretty JSON
-    if (config.mode === "development") app.set("json spaces", 2);
-
-    // Set production mode
-    app.set("env", config.mode || "production");
-
-    warmOtaConfig();
-    const server = app.listen(config.port, callback);
-
-    server.keepAliveTimeout = 65000;
-    server.headersTimeout = 66000;
-
-    setupRoutes(router, server);
-
-    return server;
-}
-
-/* eslint-disable @typescript-eslint/no-misused-promises */
-function setupRoutes(router: Router, server: Server) {
-    // Rate limit endpoint lists
-    const voteEndpoints: RequestHandler[] = [voteOnSponsorTime];
-    const viewEndpoints: RequestHandler[] = [viewedVideoSponsorTime];
-    if (config.rateLimit && config.redisRateLimit) {
-        if (config.rateLimit.vote) voteEndpoints.unshift(rateLimitMiddleware(config.rateLimit.vote, voteGetUserID));
-        if (config.rateLimit.view) viewEndpoints.unshift(rateLimitMiddleware(config.rateLimit.view));
+async function runHandlers(c: any, handlers: RequestHandler[]): Promise<globalThis.Response> {
+    const { req, res, toResponse } = await createCompatReqRes(c);
+    const globals: RequestHandler[] = [
+        corsMiddleware,
+        loggerMiddleware,
+        serviceModeMiddleware,
+        (r, s, next) => (r.path.startsWith("/api/") ? apiCspMiddleware(r, s, next) : next()),
+        cacheMiddleware,
+    ];
+    if (config.userCounterURL) {
+        globals.push(userCounter);
     }
 
-    //add the skip segments functions
-    router.get("/api/skipSegments", getSkipSegments);
-    router.post("/api/skipSegments", postSkipSegments);
+    const chain = [...globals, ...handlers];
+    for (const current of chain) {
+        if (res.headersSent) break;
+        let nextCalled = false;
+        await current(req, res, (err?: any) => {
+            if (err) throw err;
+            nextCalled = true;
+        });
+        if (!nextCalled) break;
+    }
 
-    // add the privacy protecting skip segments functions
-    router.get("/api/skipSegments/:prefix", getSkipSegmentsByHash);
+    return toResponse();
+}
 
-    router.post("/api/cidReplacement", requireVIP, rateLimitMiddleware({
-        windowMs: 3600000, max: 20, statusCode: 429, message: "Too many CID reports, please retry later",
-    }, undefined, "rl:cidReplacement:"), postCidReplacement);
-    router.get("/api/cidReplacement", requireVIP, getCidReplacement);
+export function createWorkerApp(): Hono {
+    const app = new Hono();
 
-    // get all segments that match a search
-    router.get("/api/searchSegments", getSearchSegments);
+    // Handle CORS preflight across all routes
+    app.options("*", (c) => runHandlers(c, []));
 
-    //voting endpoint
-    router.get("/api/voteOnSponsorTime", ...voteEndpoints);
-    router.post("/api/voteOnSponsorTime", ...voteEndpoints);
+    const voteHandlers: RequestHandler[] = [voteOnSponsorTime];
+    const viewHandlers: RequestHandler[] = [viewedVideoSponsorTime];
+    if (config.rateLimit && config.redisRateLimit) {
+        if (config.rateLimit.vote) voteHandlers.unshift(rateLimitMiddleware(config.rateLimit.vote, voteGetUserID));
+        if (config.rateLimit.view) viewHandlers.unshift(rateLimitMiddleware(config.rateLimit.view));
+    }
 
-    //Endpoint when a submission is skipped
-    router.get("/api/viewedVideoSponsorTime", ...viewEndpoints);
-    router.post("/api/viewedVideoSponsorTime", ...viewEndpoints);
+    // Skip segments
+    app.get("/api/skipSegments", (c) => runHandlers(c, [getSkipSegments]));
+    app.post("/api/skipSegments", (c) => runHandlers(c, [postSkipSegments]));
+    app.get("/api/skipSegments/:prefix", (c) => runHandlers(c, [getSkipSegmentsByHash]));
 
-    // username
-    router.post("/api/setUsername", setUsername);
-    router.get("/api/getUsername", getUsername);
-    // get userID from username
-    router.get("/api/userID", getUserID);
+    // CID replacement
+    app.post("/api/cidReplacement", (c) => runHandlers(c, [
+        requireVIP,
+        rateLimitMiddleware({
+            windowMs: 3600000, max: 20, statusCode: 429, message: "Too many CID reports, please retry later",
+        }, undefined, "rl:cidReplacement:"),
+        postCidReplacement,
+    ]));
+    app.get("/api/cidReplacement", (c) => runHandlers(c, [requireVIP, getCidReplacement]));
 
-    // user stats
-    router.get("/api/getViewsForUser", getViewsForUser);
-    router.get("/api/getSavedTimeForUser", getSavedTimeForUser);
-    router.get("/api/contributionStats", (_req, res, next) => { setContributionCacheHeaders(res); next(); }, rateLimitMiddleware({ windowMs: 60000, max: 60, statusCode: 429, passOnStoreError: true, message: "Too many contribution statistics requests" }, undefined, "rl:contributions:"), getContributionStats);
-    router.get("/api/communityStats", (_req, res, next) => { setContributionCacheHeaders(res); next(); }, rateLimitMiddleware({ windowMs: 60000, max: 60, statusCode: 429, passOnStoreError: true, message: "Too many community statistics requests" }, undefined, "rl:community:"), getCommunityStats);
-    router.get("/api/userInfo", getUserInfo);
-    router.get("/api/userStats", getUserStats);
+    // Search segments
+    app.get("/api/searchSegments", (c) => runHandlers(c, [getSearchSegments]));
 
-    // server status
-    router.get("/api/status/:value", (req, res) => getStatus(req, res, server));
-    router.get("/api/status", (req, res) => getStatus(req, res, server));
-    router.get("/api/ready", (req, res) => getReady(req, res, server));
-    router.get("/api/ota", getOta);
-    router.get("/api/capabilities", getCapabilities);
-    router.post("/api/mirror/report", postMirrorReport);
-    router.get("/api/mirror/status", getMirrorStatus);
+    // Voting & views
+    app.get("/api/voteOnSponsorTime", (c) => runHandlers(c, voteHandlers));
+    app.post("/api/voteOnSponsorTime", (c) => runHandlers(c, voteHandlers));
+    app.get("/api/viewedVideoSponsorTime", (c) => runHandlers(c, viewHandlers));
+    app.post("/api/viewedVideoSponsorTime", (c) => runHandlers(c, viewHandlers));
 
-    //submit video to lock categories
-    router.post("/api/lockCategories", postLockCategories);
-    // get lock categories from userID
-    router.get("/api/lockCategories", getLockCategories);
-    router.get("/api/lockCategories/:prefix", getLockCategoriesByHash);
-    router.get("/api/lockReason", getLockReason);
-    // delete
-    router.delete("/api/lockCategories", deleteLockCategoriesEndpoint);
+    // Username & userID
+    app.post("/api/setUsername", (c) => runHandlers(c, [setUsername]));
+    app.get("/api/getUsername", (c) => runHandlers(c, [getUsername]));
+    app.get("/api/userID", (c) => runHandlers(c, [getUserID]));
 
-    //Endpoint used to hide a certain user's data
-    router.post("/api/shadowBanUser", shadowBanUser);
-    //sent user a warning
-    router.post("/api/warnUser", postWarning);
+    // User & community stats
+    app.get("/api/getViewsForUser", (c) => runHandlers(c, [getViewsForUser]));
+    app.get("/api/getSavedTimeForUser", (c) => runHandlers(c, [getSavedTimeForUser]));
+    app.get("/api/contributionStats", (c) => runHandlers(c, [
+        (_req, res, next) => { setContributionCacheHeaders(res); return next(); },
+        rateLimitMiddleware({ windowMs: 60000, max: 60, statusCode: 429, passOnStoreError: true, message: "Too many contribution statistics requests" }, undefined, "rl:contributions:"),
+        getContributionStats,
+    ]));
+    app.get("/api/communityStats", (c) => runHandlers(c, [
+        (_req, res, next) => { setContributionCacheHeaders(res); return next(); },
+        rateLimitMiddleware({ windowMs: 60000, max: 60, statusCode: 429, passOnStoreError: true, message: "Too many community statistics requests" }, undefined, "rl:community:"),
+        getCommunityStats,
+    ]));
+    app.get("/api/userInfo", (c) => runHandlers(c, [getUserInfo]));
+    app.get("/api/userStats", (c) => runHandlers(c, [getUserStats]));
 
-    // VIP
-    router.post("/api/addUserAsVIP", addUserAsVIP);
-    router.post("/api/addUserAsTempVIP", addUserAsTempVIP);
-    router.get("/api/isUserVIP", getIsUserVIP);
+    // Server status & OTA
+    app.get("/api/status/:value", (c) => runHandlers(c, [(req, res) => getStatus(req, res)]));
+    app.get("/api/status", (c) => runHandlers(c, [(req, res) => getStatus(req, res)]));
+    app.get("/api/ready", (c) => runHandlers(c, [(req, res) => getReady(req, res)]));
+    app.get("/api/ota", (c) => runHandlers(c, [getOta]));
+    app.get("/api/dumpDatabase", (c) => runHandlers(c, [dumpDatabase]));
+    app.get("/api/capabilities", (c) => runHandlers(c, [getCapabilities]));
+    app.post("/api/mirror/report", (c) => runHandlers(c, [postMirrorReport]));
+    app.get("/api/mirror/status", (c) => runHandlers(c, [getMirrorStatus]));
 
-    router.post("/api/segmentShift", postSegmentShift);
+    // Lock categories
+    app.post("/api/lockCategories", (c) => runHandlers(c, [postLockCategories]));
+    app.get("/api/lockCategories", (c) => runHandlers(c, [getLockCategories]));
+    app.get("/api/lockCategories/:prefix", (c) => runHandlers(c, [getLockCategoriesByHash]));
+    app.get("/api/lockReason", (c) => runHandlers(c, [getLockReason]));
+    app.delete("/api/lockCategories", (c) => runHandlers(c, [deleteLockCategoriesEndpoint]));
 
-    //get segment info
-    router.get("/api/segmentInfo", getSegmentInfo);
+    // Moderation & VIP
+    app.post("/api/shadowBanUser", (c) => runHandlers(c, [shadowBanUser]));
+    app.post("/api/warnUser", (c) => runHandlers(c, [postWarning]));
+    app.post("/api/addUserAsVIP", (c) => runHandlers(c, [addUserAsVIP]));
+    app.post("/api/addUserAsTempVIP", (c) => runHandlers(c, [addUserAsTempVIP]));
+    app.get("/api/isUserVIP", (c) => runHandlers(c, [getIsUserVIP]));
 
-    //clear cache as VIP
-    router.post("/api/clearCache", postClearCache);
-    router.post("/api/purgeAllSegments", postPurgeAllSegments);
+    // Segment shift & info & cache
+    app.post("/api/segmentShift", (c) => runHandlers(c, [postSegmentShift]));
+    app.get("/api/segmentInfo", (c) => runHandlers(c, [getSegmentInfo]));
+    app.post("/api/clearCache", (c) => runHandlers(c, [postClearCache]));
+    app.post("/api/purgeAllSegments", (c) => runHandlers(c, [postPurgeAllSegments]));
 
-    // feature
-    router.post("/api/feature", addFeature);
-    router.get("/api/featureFlag/:name", getFeatureFlag);
+    // Features
+    app.post("/api/feature", (c) => runHandlers(c, [addFeature]));
+    app.get("/api/featureFlag/:name", (c) => runHandlers(c, [getFeatureFlag]));
 
-    // labels
-    router.get("/api/videoLabels", getVideoLabels);
-    router.get("/api/videoLabels/:prefix", getVideoLabelsByHash);
+    // Video labels
+    app.get("/api/videoLabels", (c) => runHandlers(c, [getVideoLabels]));
+    app.get("/api/videoLabels/:prefix", (c) => runHandlers(c, [getVideoLabelsByHash]));
 
-    // port videos
-    router.get("/api/portVideo", getPortVideo);
-    router.get("/api/portVideo/:prefix", getPortVideoByHash);
-    router.post("/api/portVideo", postPortVideo);
-    router.post("/api/votePort", voteOnPortVideo);
-    router.post("/api/updatePortedSegments", updatePortedSegments);
+    // Port videos
+    app.get("/api/portVideo", (c) => runHandlers(c, [getPortVideo]));
+    app.get("/api/portVideo/:prefix", (c) => runHandlers(c, [getPortVideoByHash]));
+    app.post("/api/portVideo", (c) => runHandlers(c, [postPortVideo]));
+    app.post("/api/votePort", (c) => runHandlers(c, [voteOnPortVideo]));
+    app.post("/api/updatePortedSegments", (c) => runHandlers(c, [updatePortedSegments]));
+
+    return app;
 }

@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { supportsCategoryAction } from "../config/categories";
 import { db } from "../databases/databases";
 import { isUserVIP } from "../service/VIPUserService";

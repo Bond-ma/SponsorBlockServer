@@ -1,10 +1,9 @@
 import { isUserBanned } from "../service/checkBan";
 import { HashedUserID } from "../types/user.model";
 import { Logger } from "../utils/logger";
-import { Postgres } from "../databases/Postgres";
 import { setContributionCacheHeaders } from "../service/cloudflareCache";
 import { dailyImpactVisibility } from "../service/segment/dailyImpactVisibility";
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { QueryCacher } from "../utils/queryCacher";
 import { contributionStatsKey } from "../service/redis/redisKeys";
 import { config } from "../config";
@@ -244,10 +243,6 @@ export async function getContributionStats(req: Request, res: Response): Promise
         task = QueryCacher.get(async () => {
             // Cache hits do not consume a DB admission slot. This limit is per process.
             if (activeReads >= 4) throw new Error("stats_busy");
-            if (db instanceof Postgres) {
-                const pool = db.getStats().pool;
-                if (pool.idle === 0 && pool.total >= (config.postgres.max || 10)) throw new Error("stats_busy");
-            }
             activeReads++;
             try { return await readStats(user, year, now, settings.collectionStartedAt, calendarOnly); }
             finally { activeReads--; }

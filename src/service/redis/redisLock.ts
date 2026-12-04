@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
-import { config } from "../../config";
+import { privateDB } from "../../databases/databases";
 import { Logger } from "../../utils/logger";
-import redis from "./redis";
+import { getWorkerContext } from "../../workerContext";
 
 const defaultTimeout = 20000;
 
@@ -15,59 +15,41 @@ export type AcquiredLock =
       };
 
 export async function acquireLock(key: string, timeout = defaultTimeout): Promise<AcquiredLock> {
-    if (!config.redis?.enabled) {
-        return {
-            status: true,
-            unlock: () => void 0,
-        };
+    if (!getWorkerContext()?.env?.PRIVATE_DB) {
+        return { status: true, unlock: () => void 0 };
     }
 
     try {
         const token = randomUUID();
-        const result = await redis.set(key, token, {
-            PX: timeout,
-            NX: true,
-        });
+        const now = Date.now();
+        const expiresAt = now + timeout;
 
-        if (result) {
+        await privateDB.prepare("run", `DELETE FROM "locks" WHERE "key" = ? AND "expires_at" <= ?`, [key, now]);
+        await privateDB.prepare(
+            "run",
+            `INSERT OR IGNORE INTO "locks" ("key", "token", "expires_at") VALUES (?, ?, ?)`,
+            [key, token, expiresAt]
+        );
+        const row = (await privateDB.prepare(
+            "get",
+            `SELECT "token" FROM "locks" WHERE "key" = ? LIMIT 1`,
+            [key]
+        )) as { token: string } | undefined;
+
+        if (row?.token === token) {
             return {
                 status: true,
-                unlock: () => void redis.sendCommand([
-                    "EVAL",
-                    'if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) else return 0 end',
-                    "1",
-                    key,
-                    token,
-                ]).catch((err) => Logger.error(err)),
-            };
-        } else {
-            return {
-                status: false,
+                unlock: () => {
+                    const p = privateDB
+                        .prepare("run", `DELETE FROM "locks" WHERE "key" = ? AND "token" = ?`, [key, token])
+                        .catch((err) => Logger.error(err));
+                    getWorkerContext()?.ctx?.waitUntil(p);
+                },
             };
         }
+        return { status: false };
     } catch (e) {
         Logger.error(e as string);
-
-        // Fallback to allowing
-        return {
-            status: true,
-            unlock: () => void 0,
-        };
-    }
-
-    return {
-        status: false,
-    };
-}
-
-export function forceUnLock(key: string): Promise<void> {
-    if (!config.redis?.enabled) {
-        return;
-    }
-
-    try {
-        redis.del(key).catch((err) => Logger.error(err));
-    } catch (e) {
-        Logger.error(e as string);
+        return { status: true, unlock: () => void 0 };
     }
 }

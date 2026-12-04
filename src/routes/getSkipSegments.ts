@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { getEtag } from "../middleware/etag";
 import { setPrivateSegmentCacheHeaders, setSegmentCacheHeaders } from "../service/cloudflareCache";
 import { querySegmentsByHash, SegmentQuerySpec } from "../service/segment/segmentQuery";

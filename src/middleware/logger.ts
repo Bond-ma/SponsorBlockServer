@@ -1,5 +1,5 @@
 import { Logger } from "../utils/logger";
-import { NextFunction, Request, Response } from "express";
+import { NextFunction, Request, Response } from "../http/expressCompat";
 import { randomUUID } from "crypto";
 import { config } from "../config";
 

@@ -1,4 +1,5 @@
-import { execSync } from "child_process";
-const gitCommand = "git rev-parse HEAD";
+import { getWorkerContext } from "../workerContext";
 
-export const getCommit = (): string => process.env.BSB_GIT_COMMIT || execSync(gitCommand).toString().trim();
+export function getCommit(): string {
+    return String(getWorkerContext()?.env?.HEAD_COMMIT || "worker");
+}

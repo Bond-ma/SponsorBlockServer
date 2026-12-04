@@ -1,5 +1,5 @@
 import { db } from "../databases/databases";
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { UserID } from "../types/user.model";
 import { Logger } from "../utils/logger";
 

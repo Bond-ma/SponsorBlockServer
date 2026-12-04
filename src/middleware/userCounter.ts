@@ -1,8 +1,8 @@
-import axios from "axios";
+import axios from "../http/axiosCompat";
 import { Logger } from "../utils/logger";
 import { config } from "../config";
 import { getIP } from "../utils/getIP";
-import { NextFunction, Request, Response } from "express";
+import { NextFunction, Request, Response } from "../http/expressCompat";
 import { Agent } from "http";
 
 const httpAgent = new Agent({ keepAlive: true });

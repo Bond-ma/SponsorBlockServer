@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { getHashCache } from "../utils/HashCacheUtil";
 import { ActionType, Category, VideoID } from "../types/segments.model";
 import { UserID } from "../types/user.model";

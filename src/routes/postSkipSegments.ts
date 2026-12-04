@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { submitSegments } from "../service/segment/segmentSubmission";
 import { parseSubmissionInput } from "../service/segment/submitSegmentInput";
 import { getIP } from "../utils/getIP";

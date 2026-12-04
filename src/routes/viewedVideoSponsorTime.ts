@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { Request, Response } from "../http/expressCompat";
 import { recordSegmentView } from "../service/segment/segmentDailyStats";
 
 export async function viewedVideoSponsorTime(req: Request, res: Response): Promise<Response> {
